@@ -158,11 +158,11 @@ func (c *Command) attachOutput(cmd *exec.Cmd, name, color string, console io.Wri
 		return
 	}
 
-	go streamOutput(stdoutPipe, console, capture, name, color)
-	go streamOutput(stderrPipe, console, capture, name, color)
+	go c.streamOutput(stdoutPipe, console, capture, name, color)
+	go c.streamOutput(stderrPipe, console, capture, name, color)
 }
 
-func streamOutput(reader io.Reader, console, capture io.Writer, name, color string) {
+func (c *Command) streamOutput(reader io.Reader, console, capture io.Writer, name, color string) {
 	scanner := bufio.NewScanner(reader)
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -170,6 +170,10 @@ func streamOutput(reader io.Reader, console, capture io.Writer, name, color stri
 		if capture != nil {
 			_, _ = fmt.Fprintln(capture, line)
 		}
+	}
+	err := scanner.Err()
+	if err != nil {
+		c.taskRunner.Log.Error("%s", err.Error())
 	}
 }
 
